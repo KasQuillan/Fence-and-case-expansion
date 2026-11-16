@@ -1,0 +1,30 @@
+# Edit values in the right column. Budgets are in game credits.
+# Half of boxes draw from the low band (always below the rare minimum); the other half use the high band.
+LowBudgetChance,0.50
+LowBudgetMin,200
+LowBudgetMax,299
+HighBudgetMin,1350
+HighBudgetMax,1500
+
+# 90% of B is split between the normal and rare pools. The unused rare remainder flows into normal.
+SpendableBudgetFactor,0.90
+NormalShareMin,0.30
+NormalShareMax,0.65
+RareMinimumValue,300
+
+# Empty protection: when the rare pool starts below RareMinimumValue, normal budget becomes B + bonus, clamped.
+EmptyProtectionBonus,300
+EmptyProtectionMin,600
+EmptyProtectionMax,1000
+
+# Missed rare rolls add to the next rare pool. More than two rare rewards in one box clears the pity.
+PityPerMiss,100
+PityCap,2000
+
+# Extra rewards after the first rare prize pay only this fraction of their value from the rare pool.
+ExtraRewardCostFactor,0.30
+ExtraChance1,0.70
+ExtraChance2,0.60
+ExtraChance3,0.50
+ExtraChance4,0.40
+MaxItemsPerPool,48

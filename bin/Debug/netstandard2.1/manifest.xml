@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>deep_space_pawn</ID>
+  <Name>深空当铺：销赃人扩展</Name>
+  <Author>Mod Author</Author>
+  <ModVersion>0.1.0</ModVersion>
+  <Description>销赃人扩展开发原型：五种沿用原版开启流程、内部空间为 8×6 的二级物资箱。</Description>
+  <GameVersions>
+    <Version>1.0.0.6</Version>
+  </GameVersions>
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>DeepSpacePawn.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>

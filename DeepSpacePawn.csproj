@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>DeepSpacePawn</AssemblyName>
+    <RootNamespace>DeepSpacePawn</RootNamespace>
+    <GameRoot>$(MSBuildProjectDirectory)\..\..</GameRoot>
+    <ModInstallDir>$(GameRoot)\Mods\DeepSpacePawn</ModInstallDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameRoot)\Probably Stolen_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GameRoot)\Probably Stolen_Data\Managed\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameRoot)\Probably Stolen_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(GameRoot)\Probably Stolen_Data\Managed\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="manifest.xml" Link="manifest.xml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="LootTables\**\*" Link="LootTables\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Localization\**\*" Link="Localization\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Textures\**\*" Link="Textures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
+    <Content Include="Sounds\**\*" Link="Sounds\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Books\**\*" Link="Books\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Dialogue\**\*" Link="Dialogue\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="LootTables\lv2_items.csv" LogicalName="DeepSpacePawn.LootTables.lv2_items.csv" />
+    <EmbeddedResource Include="LootTables\lv2_settings.csv" LogicalName="DeepSpacePawn.LootTables.lv2_settings.csv" />
+    <EmbeddedResource Include="LootTables\lv3_items.csv" LogicalName="DeepSpacePawn.LootTables.lv3_items.csv" />
+    <EmbeddedResource Include="LootTables\lv3_settings.csv" LogicalName="DeepSpacePawn.LootTables.lv3_settings.csv" />
+  </ItemGroup>
+  <Target Name="InstallMod" AfterTargets="Build">
+    <MakeDir Directories="$(ModInstallDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModInstallDir)" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\manifest.xml" DestinationFolder="$(ModInstallDir)" />
+    <ItemGroup>
+      <ModLootTables Include="$(OutputPath)LootTables\**\*" />
+      <ModLocalization Include="$(OutputPath)Localization\**\*" />
+      <ModTextures Include="$(OutputPath)Textures\**\*" />
+      <ModSounds Include="$(OutputPath)Sounds\**\*" />
+      <ModBooks Include="$(OutputPath)Books\**\*" />
+      <ModDialogue Include="$(OutputPath)Dialogue\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ModLootTables)" DestinationFiles="@(ModLootTables->'$(ModInstallDir)\LootTables\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ModLocalization)" DestinationFiles="@(ModLocalization->'$(ModInstallDir)\Localization\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ModTextures)" DestinationFiles="@(ModTextures->'$(ModInstallDir)\Textures\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="@(ModSounds)" DestinationFiles="@(ModSounds->'$(ModInstallDir)\Sounds\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ModBooks)" DestinationFiles="@(ModBooks->'$(ModInstallDir)\Books\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ModDialogue)" DestinationFiles="@(ModDialogue->'$(ModInstallDir)\Dialogue\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

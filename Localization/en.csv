@@ -1,0 +1,84 @@
+# English text for Fence Case Expansion
+dialogue_lv2_file,Dialogue/case_seller_dialogue_en.txt
+dialogue_lv3_file,Dialogue/lv3_case_dialogue_en.txt
+speaker_broker,The Middleman
+tag_collectible,Collectible
+type_collectible,Collectible
+phone_greeting_both_maxed,Everyone in both districts knows your name. What can I do for you?
+phone_greeting_lower_maxed,Everyone in the lower district knows your name. What can I do for you?
+phone_greeting_upper_maxed,Everyone in the upper district knows your name. What can I do for you?
+phone_greeting_default,What do you need?
+phone_lower_option,Put in a word for me downstairs [500 credits; current visit chance: {0}%]
+phone_lower_reply,Transfer received. I'll spread the word around the lower district.
+phone_lower_description,Raise the chance of a Lv2 case seller visiting; costs 500 credits. Current chance: {0}%
+phone_upper_contact_option,Open a line to the upper district (1,000 credits)
+phone_upper_contact_reply,Got the 1,000-credit fee. Upper-district Lv3 sellers now have a {0}% nightly visit chance.
+phone_upper_contact_description,Pay 1,000 credits to unlock upper-district sellers
+phone_upper_option,Put in a word for me upstairs [1,000 credits; current visit chance: {0}%]
+phone_upper_reply,Transfer received. I'll make some noise about you upstairs.
+phone_upper_description,Raise the chance of a Lv3 case seller visiting; costs 1,000 credits. Current chance: {0}%
+phone_buyer_option,Find me a buyer
+phone_buyer_reply,I'll make a call. Have the goods ready; someone should come by tomorrow.
+phone_buyer_description,Arrange for an upper-district buyer to visit tomorrow
+lower_rumor_thief_dialogue,Word is getting around the black market. Regular folks may come by to fence things. Keep an eye out.
+lv2_seller_fallback_dialogue,I found a reinforced supply crate. 600 credits. Want a look?
+lv3_broker_paid_fallback,All right. Call me at 12457 when you're ready.
+lv3_broker_decline_fallback,Think it over. Call me when you're ready.
+lv3_broker_pitch_fallback,People downstairs are talking about you. I can spread the word upstairs, where the goods are more valuable and much hotter.
+lv3_broker_pay_option,Pay the 1,000-credit fee
+lv3_broker_pay_description,Pay to get the upper-district contact number
+lv3_broker_decline_option,Maybe later
+lv3_catalog_thief_fallback,Some valuable lost property was stolen from the upper district. If you find any, give me a call.
+lv3_collectible_buyer_fallback,I hear you have some rare lost property. Let me take a look.
+lv3_seller_fallback_dialogue,I've got an upper-district supply crate. 1,500 credits. Interested?
+collectible_usage,A high-value piece of contraband that can be recorded in the Lost Property Archive.
+collectible_long_description,Lost property. A collector can be contacted to buy it.
+item_bond_name,Bearer Bond
+item_bond_story,Issued in the early days of the Republic, this bearer bond is still legally valid. Plenty of upper-district old money enjoys collecting relics from the founding era.
+item_fake_id_name,Forged Identity Papers
+item_fake_id_story,No system can find this person. With papers like these, someone from the upper district could disappear completely.
+item_gov_tape_name,Politician's Meeting Recording
+item_gov_tape_story,The recording is specially encrypted. Someone with the right connections would pay a fortune to hear it.
+item_med_report_name,Executive Medical Report
+item_med_report_story,The name is hard to make out, but the company field clearly says Pastel Corporation.
+item_secret_doc_name,Security Department Classified File
+item_secret_doc_story,Someone paid dearly to get this. The ledger inside seems to document a corruption case within Security. You heard some hothead wants to turn it in to a superior.
+item_secret_parts_name,Unreleased Module Prototype
+item_secret_parts_story,An AI module prototype, apparently taken apart long ago. It won't fit in current machines, but every tech company seems to be looking for it in secret.
+contact_card_name,Collage Business Card
+contact_card_description,Someone cut out the digits 12457 from different magazines and pasted them together.
+catalog_title,Lost Property Archive
+catalog_description,Records which pieces of lost property you have found.
+catalog_page_title,Collection Log
+catalog_missing,Missing
+catalog_found_day,Found on Day {0}
+case_lv2_service_name,Service Department Shipping Crate
+case_lv2_service_description,A reinforced shipping crate marked as received by the station's Service Department. Packed with supplies. Requires an access card to open.
+case_lv2_service_flavor,Looks like the station's Service Department ordered another shipment. At least this time it might reach someone who needs it.
+case_lv3_service_name,Reinforced Service Supply Crate
+case_lv3_service_description,A custom supply crate marked for a senior official in the station's Service Department. Packed with supplies. Requires an access card to open.
+case_lv3_service_flavor,Premium station Service Department supplies, purchased to the highest standard with a lower-district budget.
+case_lv2_security_name,Security Department Shipping Crate
+case_lv2_security_description,A reinforced shipping crate marked as property of the station Security Department armory. Packed with supplies. Requires an access card to open.
+case_lv2_security_flavor,Security has no idea how the rebels got their hands on gear that looks more standard issue than theirs.
+case_lv3_security_name,Special Security Supply Crate
+case_lv3_security_description,A custom supply crate signed for by the Security Department armory custodian. Packed with supplies. Requires an access card to open.
+case_lv3_security_flavor,A top-spec Security Department crate, personally signed for by a contractor and kept under tight guard.
+case_lv2_evidence_name,Security Department Evidence Crate
+case_lv2_evidence_description,A reinforced shipping crate controlled by the station Security Department evidence room. Packed with supplies. Requires an access card to open.
+case_lv2_evidence_flavor,Every item has a clear source, complete paperwork, and a legal destination. At least that's what the report says.
+case_lv3_evidence_name,Sealed Security Evidence Crate
+case_lv3_evidence_description,A custom supply crate covered in Security Department evidence-room seals. Packed with supplies. Requires an access card to open.
+case_lv3_evidence_flavor,Whoever was guarding this crate is going to have a very bad day.
+case_lv2_medical_name,Medical Bay Supply Crate
+case_lv2_medical_description,A reinforced shipping crate marked for the station med bay. Packed with supplies. Requires an access card to open.
+case_lv2_medical_flavor,Please do not remove supplies. The med bay is not responsible for unauthorized recoveries.
+case_lv3_medical_name,Upper-District Surgical Supply Crate
+case_lv3_medical_description,A custom supply crate with a handwritten label that looks like alien script. Packed with supplies. Requires an access card to open.
+case_lv3_medical_flavor,Premium medical supplies. Not covered by commercial health insurance yet.
+case_lv2_engineering_name,Foundry Shipping Crate
+case_lv2_engineering_description,A reinforced shipping crate marked for the station foundry. Packed with supplies. Requires an access card to open.
+case_lv2_engineering_flavor,Even after you bought a hundred engineering crates from thieves, Hengda Group still got the station project off the ground.
+case_lv3_engineering_name,Upper-District Engineering Materials Crate
+case_lv3_engineering_description,A custom toolbox marked for a factory rarely found in the upper district. Packed with supplies. Requires an access card to open.
+case_lv3_engineering_flavor,These supplies look brand new. They say upper-district contractors get their performance bonuses docked for using them.
