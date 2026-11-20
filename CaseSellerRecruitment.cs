@@ -96,7 +96,7 @@ namespace DeepSpacePawn
             }
 
             int pendingDay = ModHelper.GetModDataInt(ModId, PendingSellerDayKey, -1);
-            if (pendingDay >= 0 && day >= pendingDay)
+            if (!CaseSellerVisitControl.IsPaused && pendingDay >= 0 && day >= pendingDay)
             {
                 SellerKind kind = (SellerKind)ModHelper.GetModDataInt(ModId, PendingSellerTypeKey, 0);
                 StoreClient seller = CreateSeller(kind);
@@ -186,13 +186,14 @@ namespace DeepSpacePawn
         {
             int upgrades = Math.Max(0, Math.Min(5,
                 ModHelper.GetModDataInt(ModId, SellerVisitChanceUpgradeKey, 0)));
-            return Math.Min(SellerVisitChanceMaxPercent,
-                SellerVisitChanceBasePercent + upgrades * SellerVisitChanceStepPercent);
+            return CaseSellerVisitControl.EffectiveChance(Math.Min(SellerVisitChanceMaxPercent,
+                SellerVisitChanceBasePercent + upgrades * SellerVisitChanceStepPercent));
         }
 
         internal static bool CanBuySellerVisitChanceUpgrade()
         {
             return PlayerStore.HasInstance
+                && !CaseSellerVisitControl.IsPaused
                 && GetSellerVisitChancePercent() < SellerVisitChanceMaxPercent
                 && PlayerStore.Instance.GetCash() >= SellerVisitChanceUpgradeCost;
         }
@@ -271,57 +272,8 @@ namespace DeepSpacePawn
 
         private static List<string> ReadSellerDialogue(SellerKind kind)
         {
-            var variantIds = new List<string>();
-            var variants = new List<List<string>>();
-            string content = ModHelper.ReadModFileText(ModId, ModText.Get("dialogue_lv2_file"));
-            if (string.IsNullOrEmpty(content))
-                return new List<string>();
-
             string key = GetSellerDialogueKey(kind);
-            string[] rows = content.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (string row in rows)
-            {
-                string trimmed = row.Trim();
-                if (trimmed.Length == 0 || trimmed.StartsWith("#"))
-                    continue;
-
-                int firstSeparator = trimmed.IndexOf('|');
-                int secondSeparator = firstSeparator < 0 ? -1 : trimmed.IndexOf('|', firstSeparator + 1);
-                if (firstSeparator <= 0 || secondSeparator <= firstSeparator + 1
-                    || !string.Equals(trimmed.Substring(0, firstSeparator).Trim(), key, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                string variantId = trimmed.Substring(firstSeparator + 1, secondSeparator - firstSeparator - 1).Trim();
-                string text = trimmed.Substring(secondSeparator + 1).Trim();
-                if (variantId.Length == 0 || text.Length == 0)
-                    continue;
-
-                int variantIndex = variantIds.FindIndex(id => string.Equals(id, variantId, StringComparison.OrdinalIgnoreCase));
-                if (variantIndex < 0)
-                {
-                    variantIds.Add(variantId);
-                    variants.Add(new List<string>());
-                    variantIndex = variants.Count - 1;
-                }
-                variants[variantIndex].Add(text);
-            }
-
-            if (variants.Count == 0)
-                return new List<string>();
-
-            string lastVariantKey = "case_seller.last_dialogue_variant." + key;
-            string previousVariant = ModHelper.GetModData(ModId, lastVariantKey, "");
-            var availableVariants = new List<int>();
-            for (int i = 0; i < variantIds.Count; i++)
-            {
-                if (variants.Count == 1 || !string.Equals(variantIds[i], previousVariant, StringComparison.OrdinalIgnoreCase))
-                    availableVariants.Add(i);
-            }
-
-            int selected = availableVariants[UnityEngine.Random.Range(0, availableVariants.Count)];
-            ModHelper.SetModData(ModId, lastVariantKey, variantIds[selected]);
-            Debug.Log("[DeepSpacePawn] Seller dialogue selected: " + key + "|" + variantIds[selected] + ".");
-            return variants[selected];
+            return LocalizedDialogue.Read("lv2", key, "case_seller.last_dialogue_variant." + key);
         }
 
         private static string GetSellerDialogueKey(SellerKind kind)

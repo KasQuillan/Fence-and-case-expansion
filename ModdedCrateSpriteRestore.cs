@@ -12,6 +12,7 @@ namespace DeepSpacePawn
     internal static class ModdedCrateSpriteRestore
     {
         private const string ModId = "fence_case_expansion";
+        private const string PreviousModId = "deep_space_pawn";
         private const int ModdedCaseGridWidth = 8;
         private const int ModdedCaseGridHeight = 8;
 
@@ -42,12 +43,36 @@ namespace DeepSpacePawn
 
         internal static void Subscribe()
         {
+            ModHook.OnGameLoadedLate -= RestoreSavedCrateSprites;
             ModHook.OnGameLoadedLate += RestoreSavedCrateSprites;
         }
 
         internal static void Unsubscribe()
         {
             ModHook.OnGameLoadedLate -= RestoreSavedCrateSprites;
+        }
+
+        internal static void RestoreDecodedTree(GameItem root)
+        {
+            if (root == null)
+                return;
+            try
+            {
+                // Third-party storage (such as Poster Stash) deserializes a
+                // detached item tree that is not in any vanilla inventory.
+                // Repair it immediately, before it is presented to the player.
+                var visited = new HashSet<GameItem>();
+                int restored = 0;
+                RestoreItemTree(root, visited, ref restored);
+                if (restored > 0)
+                    Debug.Log("[FenceCaseExpansion] Restored decoded modded crates: " + restored + ".");
+            }
+            catch (System.Exception exception)
+            {
+                // Optional mod presentation recovery must never abort another
+                // mod's inventory deserialization or discard its item tree.
+                Debug.LogWarning("[FenceCaseExpansion] Could not restore decoded crate presentation: " + exception);
+            }
         }
 
         private static void RestoreSavedCrateSprites()
@@ -192,6 +217,10 @@ namespace DeepSpacePawn
             if (item == null)
                 return false;
 
+            // Do not capture another mod's similarly named sprite or item.
+            if (item.spriteAtlasPath != ModId && item.spriteAtlasPath != PreviousModId)
+                return false;
+
             // GameItem keeps the mod sprite key when serialized. Prefer it to
             // the display name so players can freely rename individual cases.
             if (TryGetSpriteKeyFromSavedSpritePath(item, out spriteKey))
@@ -260,6 +289,16 @@ namespace DeepSpacePawn
                 && item.GetTagReadonly("LOCK_STATUS").GetBool();
             spriteKey = tierPrefix + crateType + (isLocked ? "_lock" : "_lock_u");
             return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(SaveManager), nameof(SaveManager.DecodeNodes))]
+    internal static class ModdedCrateDecodePatch
+    {
+        [HarmonyPostfix]
+        internal static void AfterDecode(GameItem __result)
+        {
+            ModdedCrateSpriteRestore.RestoreDecodedTree(__result);
         }
     }
 }

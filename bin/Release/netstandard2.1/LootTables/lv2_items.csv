@@ -85,7 +85,7 @@ security,normal,laser_toy,5
 security,normal,silencer,5
 security,normal,silencer2,5
 security,rare,tazer,50
-security,rare,shotgun,10
+security,rare,shotgun,50
 security,rare,revolver,50
 security,rare,cmd_keycard,10
 security,rare,smg,50

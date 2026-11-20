@@ -2,9 +2,9 @@
 # Half of boxes draw from the low band; the other half use the high band.
 LowBudgetChance,0.50
 LowBudgetMin,100
-LowBudgetMax,1000
-HighBudgetMin,2500
-HighBudgetMax,4000
+LowBudgetMax,500
+HighBudgetMin,1200
+HighBudgetMax,2300
 
 # 90% of B is split between the normal and rare pools. The unused rare remainder flows into normal.
 SpendableBudgetFactor,0.90

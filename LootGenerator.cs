@@ -22,12 +22,14 @@ namespace DeepSpacePawn
         private readonly string settingsPath;
         private readonly string itemsPath;
         private readonly string pityKey;
-        private readonly LootSettings settings;
-        private readonly List<LootEntry> entries;
+        private readonly LootTier tier;
+        private LootSettings fileSettings;
+        private LootSettings settings;
+        private List<LootEntry> entries;
 
         // CSV 配置解析后的运行时参数集合。
         // 这些值会在加载配置时被校验并限制在安全范围内。
-        private sealed class LootSettings
+        internal sealed class LootSettings
         {
             public double LowBudgetChance = 0.50;
             public int LowBudgetMin = 400;
@@ -49,6 +51,11 @@ namespace DeepSpacePawn
             public double ExtraChance3 = 0.55;
             public double ExtraChance4 = 0.45;
             public int MaxItemsPerPool = 48;
+
+            internal LootSettings Copy()
+            {
+                return (LootSettings)MemberwiseClone();
+            }
         }
 
         // 单个物品条目的配置记录：对应哪个 case / pool，权重和预算价值。
@@ -71,19 +78,27 @@ namespace DeepSpacePawn
             public SlotMarker PendingSlot;
         }
 
-        // 构造函数会立即加载 CSV 配置和物品表，并记录调试日志。
+        // 文件延迟到首次生成时读取，此时模组已注册，外部 CSV 才能可靠读取。
         public LootGenerator(Action<string> log, LootTier tier)
         {
             this.log = log;
+            this.tier = tier;
             bool isLv3 = tier == LootTier.Lv3;
             string tierKey = isLv3 ? "lv3" : "lv2";
             tierLabel = isLv3 ? "Lv3" : "Lv2";
             settingsPath = "LootTables/" + tierKey + "_settings.csv";
             itemsPath = "LootTables/" + tierKey + "_items.csv";
             pityKey = tierKey + "_rare_pool_pity";
-            settings = LoadSettings();
-            entries = LoadEntries();
-            log(tierLabel + " loot config loaded: " + entries.Count + " entries.");
+        }
+
+        internal static LootSettings ReadPackagedDefaults(LootTier tier)
+        {
+            return new LootGenerator(_ => { }, tier).LoadSettings(embeddedOnly: true);
+        }
+
+        internal static LootSettings ReadFileDefaults(LootTier tier)
+        {
+            return new LootGenerator(_ => { }, tier).LoadSettings();
         }
 
         // 根据当前 case 和随机预算，清空原物品并重新生成一组符合掉落规则的 loot。
@@ -106,6 +121,14 @@ namespace DeepSpacePawn
 
         private void PopulateCore(GameGridInventory grid, string caseKey)
         {
+            if (fileSettings == null)
+            {
+                fileSettings = LoadSettings();
+                entries = LoadEntries();
+                log(tierLabel + " loot config loaded: " + entries.Count + " entries.");
+            }
+            // 每次生成读取当前设置；不修改文件默认值，也不重抽已生成箱子的内容。
+            settings = LootBudgetConfig.Apply(tier, fileSettings);
             log(tierLabel + " loot table entries=" + entries.Count + ", case=" + caseKey + ".");
             ClearOriginalContents(grid);
 
@@ -434,9 +457,8 @@ namespace DeepSpacePawn
         {
             try
             {
-                // These item definitions are empty container templates when
-                // spawned by ID. Use the game's own full-container factories
-                // so the bundled tablets/strips are created with them.
+                // Some directory entries are only templates. Use native
+                // factories for filled containers and initialized node effects.
                 GameItem item;
                 switch (itemId)
                 {
@@ -448,6 +470,18 @@ namespace DeepSpacePawn
                         break;
                     case "nutrient_tablet_container":
                         item = PreBuiltItemHelper.FullNutrientTabletBox();
+                        break;
+                    case "node_medium":
+                        // The vanilla engineering crate uses RandomNode, which
+                        // initializes NODE_EFFECT_SUPPORT (20% of nearby stats).
+                        // Spawning node_medium by ID leaves it without effects.
+                        item = PreBuiltItemHelper.RandomNode();
+                        break;
+                    case "large_purple_injector":
+                        // The directory template is genuine internally, but
+                        // lacks the authenticity feature displayed to players.
+                        // Use the same fully labelled factory as vanilla crates.
+                        item = PreBuiltItemHelper.CreateRealGenuineInjector();
                         break;
                     default:
                         item = ModHelper.SpawnItem(itemId);
@@ -527,10 +561,10 @@ namespace DeepSpacePawn
         }
 
         // 读取当前等级的 settings 文件，生成内部配置对象，并在加载后做安全裁剪。
-        private LootSettings LoadSettings()
+        private LootSettings LoadSettings(bool embeddedOnly = false)
         {
             LootSettings result = new LootSettings();
-            string text = ReadModFile(settingsPath);
+            string text = embeddedOnly ? null : ReadModFile(settingsPath);
             if (string.IsNullOrEmpty(text))
                 text = ReadEmbeddedModFile(settingsPath);
 

@@ -41,6 +41,10 @@ namespace DeepSpacePawn
             if (paper == null)
                 return;
 
+            // Opening this mod's registered archive also repairs old saves
+            // whose archive item predates the buyer-unlock story flag.
+            CollectibleBookUnlock.RecordAcquired();
+
             // The close glyph is already painted into collection.png. Keep the
             // book's custom chrome list intact; SetChrome replaces that list
             // with generated defaults and makes the close hitbox disappear on
@@ -422,6 +426,7 @@ namespace DeepSpacePawn
                 TryRecord(__instance);
                 try
                 {
+                    CollectibleBookUnlock.RecordItem(__instance);
                     Tier3CaseRecruitment.NotifyPlayerItemAdded(__instance);
                 }
                 catch (System.Exception exception)

@@ -34,7 +34,7 @@ namespace DeepSpacePawn
         private const string CollectionThiefDayKey = "case_seller.lv3_collection_thief_day";
         private const string CollectionThiefOfferedKey = "case_seller.lv3_collection_thief_offered";
         private const string CollectionThiefTalkCompletedKey = "case_seller.lv3_collection_thief_talk_completed";
-        private const string CollectionBookGivenKey = "case_seller.lv3_collection_book_given";
+        private const string CollectionBookGivenKey = CollectibleBookUnlock.UnlockKey;
         private const string PendingCollectibleBuyerDayKey = "case_seller.collectible_buyer_pending_day";
         private const string CollectibleBuyerOutstandingKey = "case_seller.collectible_buyer_outstanding";
         private const string SellerVisitChanceUpgradeKey = "case_seller.lv3_visit_chance_upgrades";
@@ -69,6 +69,7 @@ namespace DeepSpacePawn
             if (manager == null || !PlayerStore.HasInstance)
                 return;
 
+            RepairCollectibleBuyerState(manager);
             TryQueueCollectibleBuyer(manager);
             TryQueueCollectionListThief(manager);
             TryQueueBroker(manager);
@@ -147,6 +148,7 @@ namespace DeepSpacePawn
         internal static bool CanPayContactFee()
         {
             return PlayerStore.HasInstance
+                && !CaseSellerVisitControl.IsPaused
                 && !ModHelper.GetModDataBool(ModId, ContactPaidKey, false)
                 && PlayerStore.Instance.GetCash() >= ContactFee;
         }
@@ -155,13 +157,14 @@ namespace DeepSpacePawn
         {
             int upgrades = Math.Max(0, Math.Min(5,
                 ModHelper.GetModDataInt(ModId, SellerVisitChanceUpgradeKey, 0)));
-            return Math.Min(SellerVisitChanceMaxPercent,
-                SellerVisitChanceBasePercent + upgrades * SellerVisitChanceStepPercent);
+            return CaseSellerVisitControl.EffectiveChance(Math.Min(SellerVisitChanceMaxPercent,
+                SellerVisitChanceBasePercent + upgrades * SellerVisitChanceStepPercent));
         }
 
         internal static bool CanBuySellerVisitChanceUpgrade()
         {
             return PlayerStore.HasInstance
+                && !CaseSellerVisitControl.IsPaused
                 && ModHelper.GetModDataBool(ModId, ContactPaidKey, false)
                 && GetSellerVisitChancePercent() < SellerVisitChanceMaxPercent
                 && PlayerStore.Instance.GetCash() >= SellerVisitChanceUpgradeCost;
@@ -227,6 +230,8 @@ namespace DeepSpacePawn
         private static void OnGameLoaded()
         {
             RepairStaleSellerState(StoreStation.GetDayCounter());
+            RepairCollectibleBuyerState();
+            CollectibleBookUnlock.EnsureUnlocked();
 
             // Saves may still contain the earlier uninitialized note item.
             // Reapply the registered card presentation and 2x1 shape in place.
@@ -272,58 +277,81 @@ namespace DeepSpacePawn
             }
         }
 
+        internal static void NotifyLv3CasePurchased(GameItem item)
+        {
+            if (item == null || !PlayerStore.HasInstance)
+                return;
+
+            try
+            {
+                if (IsLv3Case(item) && GeneralHelper.IsItemOwned(item))
+                    RecordFirstLv3CaseAcquired();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[FenceCaseExpansion] Could not record the first Lv3 case purchase: " + exception.Message);
+            }
+        }
+
         private static void ScanForPreviouslyOwnedLv3Case()
         {
-            if (ModHelper.GetModDataBool(ModId, FirstLv3CaseAcquiredKey, false))
+            if (!PlayerStore.HasInstance)
                 return;
-
-            EmporiumEntry entry = EmporiumEntry.Instance;
-            if (entry == null || entry.invElement == null)
-                return;
-
-            foreach (GameItem item in new List<GameItem>(entry.invElement.childItems))
+            try
             {
-                if (IsLv3Case(item) && CollectibleTracker.IsInPlayerStorage(item))
+                if (ModHelper.GetModDataBool(ModId, FirstLv3CaseAcquiredKey, false))
+                    return;
+                EmporiumEntry entry = EmporiumEntry.Instance;
+                if (entry == null)
+                    return;
+
+                // Backfill purchases saved before purchase-event tracking was
+                // added, including crates left on either counter when full.
+                var visited = new HashSet<GraphNodeStorage>();
+                GraphNodeStorage[] roots = {
+                    entry.invElement, entry.frontInvinvElement, entry.backInvinvElement,
+                    entry.backInvinvElementCounter, entry.showcaseElement,
+                    entry.hiddenElement, entry.selectedBackpack
+                };
+                foreach (GraphNodeStorage root in roots)
                 {
+                    if (!ContainsOwnedLv3Case(root, visited))
+                        continue;
                     RecordFirstLv3CaseAcquired();
                     return;
                 }
             }
-
-            GameItem backpack = entry.selectedBackpack;
-            if (backpack != null)
+            catch (Exception exception)
             {
-                GameGridInventory backpackGrid = FindInventory(backpack);
-                if (backpackGrid == null)
-                    return;
-
-                foreach (GameItem item in new List<GameItem>(backpackGrid.childItems))
-                {
-                    if (IsLv3Case(item) && CollectibleTracker.IsInPlayerStorage(item))
-                    {
-                        RecordFirstLv3CaseAcquired();
-                        return;
-                    }
-                }
+                Debug.LogWarning("[FenceCaseExpansion] Could not check previously purchased Lv3 cases: " + exception.Message);
             }
         }
 
-        private static GameGridInventory FindInventory(GameItem item)
+        private static bool ContainsOwnedLv3Case(GraphNodeStorage node, HashSet<GraphNodeStorage> visited)
         {
-            if (item == null)
-                return null;
+            if (node == null || !visited.Add(node))
+                return false;
+            GameItem item = node as GameItem;
+            if (IsLv3Case(item) && GeneralHelper.IsItemOwned(item))
+                return true;
+            if (item != null && item.contentWindow != null
+                && ContainsOwnedLv3Case(item.contentWindow.child, visited))
+                return true;
 
-            if (item.contentWindow != null && item.contentWindow.child is GameGridInventory windowGrid)
-                return windowGrid;
-
-            foreach (GraphNodeStorage child in item.children)
+            GameInventory inventory = node as GameInventory;
+            if (inventory != null && inventory.childItems != null)
             {
-                GameGridInventory grid = child as GameGridInventory;
-                if (grid != null)
-                    return grid;
+                foreach (GameItem child in inventory.childItems)
+                    if (ContainsOwnedLv3Case(child, visited))
+                        return true;
             }
-
-            return null;
+            if (node.children != null)
+            {
+                foreach (GraphNodeStorage child in node.children)
+                    if (ContainsOwnedLv3Case(child, visited))
+                        return true;
+            }
+            return false;
         }
 
         private static bool IsLv3Case(GameItem item)
@@ -415,6 +443,9 @@ namespace DeepSpacePawn
 
         private static void TryQueueSeller(StoreClientManager manager)
         {
+            if (CaseSellerVisitControl.IsPaused)
+                return;
+
             int pendingDay = ModHelper.GetModDataInt(ModId, PendingSellerDayKey, -1);
             if (pendingDay < 0 || StoreStation.GetDayCounter() < pendingDay)
                 return;
@@ -439,14 +470,89 @@ namespace DeepSpacePawn
 
         internal static bool HasCollectibleBook()
         {
-            return ModHelper.GetModDataBool(ModId, CollectionBookGivenKey, false);
+            return CollectibleBookUnlock.EnsureUnlocked();
         }
 
         internal static bool CanRequestCollectibleBuyer()
         {
+            if (!PlayerStore.HasInstance)
+                return false;
+
+            RepairCollectibleBuyerState();
             return HasCollectibleBook()
                 && ModHelper.GetModDataInt(ModId, PendingCollectibleBuyerDayKey, -1) < 0
                 && !ModHelper.GetModDataBool(ModId, CollectibleBuyerOutstandingKey, false);
+        }
+
+        internal static string GetCollectibleBuyerRequestText()
+        {
+            RepairCollectibleBuyerState();
+            if (ModHelper.GetModDataInt(ModId, PendingCollectibleBuyerDayKey, -1) >= 0)
+                return ModText.Get("phone_buyer_pending_option");
+            if (ModHelper.GetModDataBool(ModId, CollectibleBuyerOutstandingKey, false))
+                return ModText.Get("phone_buyer_outstanding_option");
+            return ModText.Get("phone_buyer_option");
+        }
+
+        internal static string GetCollectibleBuyerRequestDescription()
+        {
+            RepairCollectibleBuyerState();
+            int pendingDay = ModHelper.GetModDataInt(ModId, PendingCollectibleBuyerDayKey, -1);
+            if (pendingDay >= 0)
+                return ModText.Format("phone_buyer_pending_description", pendingDay);
+            if (ModHelper.GetModDataBool(ModId, CollectibleBuyerOutstandingKey, false))
+                return ModText.Get("phone_buyer_outstanding_description");
+            return ModText.Get("phone_buyer_description");
+        }
+
+        private static void ClearCollectibleBuyerOutstanding()
+        {
+            ModHelper.SetModDataBool(ModId, CollectibleBuyerOutstandingKey, false);
+        }
+
+        private static void RepairCollectibleBuyerState(StoreClientManager manager = null)
+        {
+            if (!PlayerStore.HasInstance)
+                return;
+
+            PlayerStore store = PlayerStore.Instance;
+            if (manager == null)
+                manager = store.storeClientManager;
+            // Without a reconstructed queue we cannot distinguish an absent
+            // buyer from a save that has not finished loading yet.
+            if (manager == null || manager.clientStack == null)
+                return;
+
+            bool found = false;
+            StoreClient current = store.currentClientInstance == null
+                ? null : store.currentClientInstance.GetClientBlueprint();
+            if (current != null && current.identifier == "dsp_collectible_buyer")
+            {
+                BindCollectibleBuyerDismiss(current);
+                found = true;
+            }
+            foreach (StoreClient queued in manager.clientStack)
+            {
+                if (queued == null || queued.identifier != "dsp_collectible_buyer")
+                    continue;
+                BindCollectibleBuyerDismiss(queued);
+                found = true;
+            }
+
+            bool outstanding = ModHelper.GetModDataBool(ModId, CollectibleBuyerOutstandingKey, false);
+            if (outstanding != found)
+            {
+                ModHelper.SetModDataBool(ModId, CollectibleBuyerOutstandingKey, found);
+                Debug.Log("[FenceCaseExpansion] Repaired collectible buyer booking: outstanding=" + found + ".");
+            }
+        }
+
+        private static void BindCollectibleBuyerDismiss(StoreClient buyer)
+        {
+            // Delegates are not a reliable saved-state marker. Rebind the same
+            // handler idempotently for buyers reconstructed from a save.
+            buyer.OnDismiss -= ClearCollectibleBuyerOutstanding;
+            buyer.OnDismiss += ClearCollectibleBuyerOutstanding;
         }
 
         internal static void RequestCollectibleBuyer()
@@ -463,6 +569,8 @@ namespace DeepSpacePawn
         {
             int pendingDay = ModHelper.GetModDataInt(ModId, PendingCollectibleBuyerDayKey, -1);
             if (pendingDay < 0 || StoreStation.GetDayCounter() < pendingDay)
+                return;
+            if (ModHelper.GetModDataBool(ModId, CollectibleBuyerOutstandingKey, false))
                 return;
 
             StoreClient buyer = StoreClientListMinor.CreateUpperLevelVisitor();
@@ -497,11 +605,13 @@ namespace DeepSpacePawn
                 ReadDialogue("collection_buyer", "case_seller.lv3_dialogue.collection_buyer"),
                 ModText.Get("lv3_collectible_buyer_fallback"),
                 null);
-            buyer.OnDismiss += () => ModHelper.SetModDataBool(ModId, CollectibleBuyerOutstandingKey, false);
+            BindCollectibleBuyerDismiss(buyer);
 
-            manager.AddNextClient(buyer);
+            // Set booking state before queuing, since native queue callbacks
+            // may run synchronously and must be able to clear it afterwards.
             ModHelper.SetModDataInt(ModId, PendingCollectibleBuyerDayKey, -1);
             ModHelper.SetModDataBool(ModId, CollectibleBuyerOutstandingKey, true);
+            manager.AddNextClient(buyer);
             Debug.Log("[FenceCaseExpansion] Queued an upper-level collectible buyer with budget " + CollectibleBuyerBudget + ".");
         }
 
@@ -616,6 +726,13 @@ namespace DeepSpacePawn
             // so never reuse the native profession template's identifier.
             seller.identifier = "dsp_lv3_case_seller_" + kind.ToString().ToLowerInvariant();
             seller.clientIntent = StoreClient.ClientIntent.SELL;
+            if (kind == SellerKind.Engineering)
+            {
+                // The inventor template attaches difficulty-based supplier
+                // markup and inventor-shop pricing features to counter items.
+                // This copy is a crate seller, not the original inventor shop.
+                seller.onItemAddedToWeighted = null;
+            }
             if (kind == SellerKind.Engineering
                 || kind == SellerKind.Security
                 || kind == SellerKind.Evidence)
@@ -681,53 +798,7 @@ namespace DeepSpacePawn
 
         private static List<string> ReadDialogue(string key, string dataKey)
         {
-            string content = ModHelper.ReadModFileText(ModId, ModText.Get("dialogue_lv3_file"));
-            var variantIds = new List<string>();
-            var variants = new List<List<string>>();
-            if (string.IsNullOrEmpty(content))
-                return new List<string>();
-
-            foreach (string row in content.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                string trimmed = row.Trim();
-                if (trimmed.Length == 0 || trimmed.StartsWith("#"))
-                    continue;
-
-                int firstSeparator = trimmed.IndexOf('|');
-                int secondSeparator = firstSeparator < 0 ? -1 : trimmed.IndexOf('|', firstSeparator + 1);
-                if (firstSeparator <= 0 || secondSeparator <= firstSeparator + 1
-                    || !string.Equals(trimmed.Substring(0, firstSeparator).Trim(), key, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                string variantId = trimmed.Substring(firstSeparator + 1, secondSeparator - firstSeparator - 1).Trim();
-                string text = trimmed.Substring(secondSeparator + 1).Trim();
-                if (variantId.Length == 0 || text.Length == 0)
-                    continue;
-
-                int variantIndex = variantIds.FindIndex(id => string.Equals(id, variantId, StringComparison.OrdinalIgnoreCase));
-                if (variantIndex < 0)
-                {
-                    variantIds.Add(variantId);
-                    variants.Add(new List<string>());
-                    variantIndex = variants.Count - 1;
-                }
-                variants[variantIndex].Add(text);
-            }
-
-            if (variants.Count == 0)
-                return new List<string>();
-
-            string previousVariant = ModHelper.GetModData(ModId, dataKey + ".last_variant", "");
-            var available = new List<int>();
-            for (int i = 0; i < variantIds.Count; i++)
-            {
-                if (variantIds.Count == 1 || !string.Equals(variantIds[i], previousVariant, StringComparison.OrdinalIgnoreCase))
-                    available.Add(i);
-            }
-            int selected = available[UnityEngine.Random.Range(0, available.Count)];
-            ModHelper.SetModData(ModId, dataKey + ".last_variant", variantIds[selected]);
-            Debug.Log("[DeepSpacePawn] Lv3 dialogue selected: " + key + "|" + variantIds[selected] + ".");
-            return variants[selected];
+            return LocalizedDialogue.Read("lv3", key, dataKey + ".last_variant");
         }
 
         private static Dialogue BuildDialogueChain(string speaker, List<string> lines, string fallback, Action endAction)

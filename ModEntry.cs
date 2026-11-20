@@ -49,6 +49,7 @@ namespace DeepSpacePawn
         public void Init(ModManifest manifest)
         {
             log = new ModLog(manifest);
+            LootBudgetConfig.Register();
             ModHook.OnGameLoadedLate += MigratePreviousModData;
             new Harmony("fence_case_expansion.modded_crate_shape").PatchAll(typeof(ModEntry).Assembly);
             CollectibleBook.Register();
@@ -86,6 +87,7 @@ namespace DeepSpacePawn
 
         public void OnEnable()
         {
+            ModdedCrateSpriteRestore.Subscribe();
             lv2LootGenerator = new LootGenerator(message => log.Log(message), LootTier.Lv2);
             lv3LootGenerator = new LootGenerator(message => log.Log(message), LootTier.Lv3);
             UpperContactNote.Subscribe();

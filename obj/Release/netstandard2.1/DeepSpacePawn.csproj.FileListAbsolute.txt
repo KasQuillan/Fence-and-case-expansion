@@ -61,11 +61,9 @@ D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\R
 D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Textures\Items\lv3_service_open.png
 D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\LootTables\lv3_items.csv
 D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\LootTables\lv3_settings.csv
-D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Dialogue\case_seller_dialogue.txt
-D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Dialogue\lv3_case_dialogue.txt
 D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Textures\Items\card_mini.png
 D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Textures\Paper\collection_close_hitbox.png
 D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Localization\en.csv
 D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Localization\zh.csv
-D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Dialogue\case_seller_dialogue_en.txt
-D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Dialogue\lv3_case_dialogue_en.txt
+D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Dialogue\lv2_dialogue.csv
+D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Dialogue\lv3_dialogue.csv
