@@ -1,0 +1,24 @@
+# .NET build outputs
+bin/
+obj/
+
+# Local environment and dependency cache
+.appdata/
+.dotnet-cli/
+.nuget/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# User-specific files
+*.user
+*.suo
+
+# Logs
+*.log
+
+# Local secrets
+.env
+.env.local
