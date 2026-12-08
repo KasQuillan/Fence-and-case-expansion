@@ -40,6 +40,7 @@ namespace DeepSpacePawn
 
         internal static void Subscribe()
         {
+            // 夜间服务决定明天约谁；原版生成顾客的末段才把到期预约加进队列。
             ModHook.OnGenerateCustomerVeryLate += OnGenerateCustomer;
             ModHook.OnHandlingNightlyServicesLate += OnNightlyServices;
             Tier3CaseRecruitment.Subscribe();
@@ -87,6 +88,7 @@ namespace DeepSpacePawn
                     thief.mainDialogue = new Dialogue().SetText(
                         thief.displayName,
                         ModText.Get("lower_rumor_thief_dialogue"));
+                    // 引导小偷走队首。这里没有像卖家那样回查队列；到访日期由 OnArrival 记录。
                     manager.AddNextClient(thief);
                     ModHelper.SetModDataBool(ModId, InitialThiefAwaitingArrivalKey, true);
                     ModHelper.SetModDataBool(ModId, IntroductionDoneKey, true);
@@ -95,6 +97,7 @@ namespace DeepSpacePawn
                 }
             }
 
+            // >= 允许补办过期预约。暂停、创建失败或未能入队时，下一次生成顾客仍可重试。
             int pendingDay = ModHelper.GetModDataInt(ModId, PendingSellerDayKey, -1);
             if (!CaseSellerVisitControl.IsPaused && pendingDay >= 0 && day >= pendingDay)
             {
@@ -103,11 +106,10 @@ namespace DeepSpacePawn
                 if (seller != null)
                 {
                     ConfigureSeller(seller, kind);
-                    manager.AddClient(seller);
-                    Debug.Log("[DeepSpacePawn] Queued a Lv2 case seller: " + kind + ".");
+                    if (CaseSellerVisitControl.QueueBookedSeller(manager, seller, "dsp_lv2_case_seller_"))
+                        ModHelper.SetModDataInt(ModId, PendingSellerDayKey, -1);
                 }
 
-                ModHelper.SetModDataInt(ModId, PendingSellerDayKey, -1);
             }
         }
 
@@ -131,6 +133,7 @@ namespace DeepSpacePawn
             if (ModHelper.GetModDataInt(ModId, PendingSellerDayKey, -1) >= 0)
                 return;
 
+            // 整数取 0～99。有效概率 100 时必定通过此行，但仍须先通过解锁、日期和已有预约检查。
             if (UnityEngine.Random.Range(0, 100) >= GetSellerVisitChancePercent())
                 return;
 
@@ -238,10 +241,8 @@ namespace DeepSpacePawn
             seller.clientIntent = StoreClient.ClientIntent.SELL;
             if (kind == SellerKind.Security || kind == SellerKind.Evidence)
             {
-                // CreatePatrolOfficer installs vanilla counter inspection
-                // callbacks. Those callbacks explicitly skip sentence officers.
-                // Keep the patrol appearance/faction, but mark this mod seller
-                // as exempt so it cannot inspect the player's counter.
+                // 安保箱和物证箱共用巡警模板。原版柜台检查回调遇到此标记会跳过检查。
+                // 兼容性审阅：卖家有独立 ID，但仍保留治安阵营及此标记，按这些字段筛人的代码仍能命中。
                 seller.isSentenceOfficer = true;
             }
 
@@ -264,8 +265,7 @@ namespace DeepSpacePawn
                 last = first;
             }
 
-            // The game runs a dialogue's end action only after that line has
-            // finished displaying. Keep the counter empty until the final line.
+            // 最后一句说完才创建并摆出箱子。若对话链被替换，需核对最后一句的结束动作是否仍会执行。
             last.SetEndAction(() => AddCaseToArrivedSeller(seller, kind));
             seller.mainDialogue = first;
         }
@@ -291,6 +291,7 @@ namespace DeepSpacePawn
 
         private static void AddCaseToArrivedSeller(StoreClient seller, SellerKind kind)
         {
+            // 回调查的是同一个顾客对象；即使 ID 相同，换成另一实例也会停止摆箱，避免把货给错人。
             if (seller == null || !PlayerStore.HasInstance)
                 return;
 

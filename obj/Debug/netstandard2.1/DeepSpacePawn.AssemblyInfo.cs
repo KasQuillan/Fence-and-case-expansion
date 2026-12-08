@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DeepSpacePawn")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d4c5107eb68d5a669bdde7c6981e5a67640607c8")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+aa5ae35ad329824ee3fd3113708bd1e5f8ecfabe")]
 [assembly: System.Reflection.AssemblyProductAttribute("DeepSpacePawn")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DeepSpacePawn")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

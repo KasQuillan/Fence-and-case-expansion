@@ -67,3 +67,4 @@ D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\R
 D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Localization\zh.csv
 D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Dialogue\lv2_dialogue.csv
 D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\bin\Release\netstandard2.1\Dialogue\lv3_dialogue.csv
+D:\Platform\Steam\steamapps\common\Probably Stolen\Modding\Fence_Expansion\obj\Release\netstandard2.1\DeepSpacePawn.sourcelink.json

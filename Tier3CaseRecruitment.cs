@@ -27,8 +27,6 @@ namespace DeepSpacePawn
         private const string PendingSellerDayKey = "case_seller.lv3_pending_day";
         private const string PendingSellerTypeKey = "case_seller.lv3_pending_type";
         private const string LastNightRollDayKey = "case_seller.lv3_last_roll_day";
-        private const string SellerOutstandingKey = "case_seller.lv3_seller_outstanding";
-        private const string SellerOutstandingDayKey = "case_seller.lv3_seller_outstanding_day";
         private const string LastSellerTypeKey = "case_seller.lv3_last_seller_type";
         private const string FirstLv3CaseAcquiredKey = "case_seller.lv3_first_case_acquired";
         private const string CollectionThiefDayKey = "case_seller.lv3_collection_thief_day";
@@ -69,6 +67,8 @@ namespace DeepSpacePawn
             if (manager == null || !PlayerStore.HasInstance)
                 return;
 
+            // 顺序是处理顺序。买家、送档案的小偷和掮客使用 AddNextClient 插队，
+            // 多人同日触发时后插入者靠前；三级箱卖家最后走公用队尾入口。
             RepairCollectibleBuyerState(manager);
             TryQueueCollectibleBuyer(manager);
             TryQueueCollectionListThief(manager);
@@ -229,7 +229,6 @@ namespace DeepSpacePawn
 
         private static void OnGameLoaded()
         {
-            RepairStaleSellerState(StoreStation.GetDayCounter());
             RepairCollectibleBuyerState();
             CollectibleBookUnlock.EnsureUnlocked();
 
@@ -453,19 +452,12 @@ namespace DeepSpacePawn
             SellerKind kind = (SellerKind)ModHelper.GetModDataInt(ModId, PendingSellerTypeKey, 0);
             StoreClient seller = CreateSeller(kind);
             if (seller == null)
-            {
-                ModHelper.SetModDataInt(ModId, PendingSellerDayKey, -1);
                 return;
-            }
 
             ConfigureSeller(seller, kind);
-            // Set before AddClient: some game versions can trigger client callbacks
-            // synchronously while adding the seller to the queue.
-            ModHelper.SetModDataBool(ModId, SellerOutstandingKey, true);
-            ModHelper.SetModDataInt(ModId, SellerOutstandingDayKey, StoreStation.GetDayCounter());
-            ModHelper.SetModDataInt(ModId, PendingSellerDayKey, -1);
-            manager.AddClient(seller);
-            Debug.Log("[DeepSpacePawn] Queued an upper-level Lv3 case seller: " + kind + ".");
+            // 只消费上层预约，下层是否已经排队不影响这里。确认入队后没有到柜前的补约检查。
+            if (CaseSellerVisitControl.QueueBookedSeller(manager, seller, "dsp_lv3_case_seller_"))
+                ModHelper.SetModDataInt(ModId, PendingSellerDayKey, -1);
         }
 
         internal static bool HasCollectibleBook()
@@ -617,6 +609,8 @@ namespace DeepSpacePawn
 
         private static void OnNightlyServices()
         {
+            // 上层独立记录付款日、上次掷骰日及待访日期。还有未入队预约时沿用它，
+            // 已入队卖家的离场回调不参与下一晚的概率判定。
             if (!PlayerStore.HasInstance)
                 return;
 
@@ -627,7 +621,6 @@ namespace DeepSpacePawn
             }
 
             int day = StoreStation.GetDayCounter();
-            RepairStaleSellerState(day);
             int paidDay = ModHelper.GetModDataInt(ModId, ContactPaidDayKey, int.MaxValue);
             if (day < paidDay)
             {
@@ -639,11 +632,9 @@ namespace DeepSpacePawn
 
             ModHelper.SetModDataInt(ModId, LastNightRollDayKey, day);
             int pendingDay = ModHelper.GetModDataInt(ModId, PendingSellerDayKey, -1);
-            bool sellerOutstanding = ModHelper.GetModDataBool(ModId, SellerOutstandingKey, false);
-            if (pendingDay >= 0 || sellerOutstanding)
+            if (pendingDay >= 0)
             {
-                Debug.Log("[DeepSpacePawn] Lv3 nightly seller roll skipped: pendingDay=" + pendingDay
-                    + ", sellerOutstanding=" + sellerOutstanding + ".");
+                Debug.Log("[DeepSpacePawn] Lv3 booking already pending for day " + pendingDay + ".");
                 return;
             }
 
@@ -660,29 +651,6 @@ namespace DeepSpacePawn
             ModHelper.SetModDataInt(ModId, PendingSellerDayKey, day + 1);
             ModHelper.SetModDataInt(ModId, LastSellerTypeKey, (int)kind);
             Debug.Log("[DeepSpacePawn] An upper-level Lv3 case seller will visit tomorrow: " + kind + ".");
-        }
-
-        private static void RepairStaleSellerState(int day)
-        {
-            if (!ModHelper.GetModDataBool(ModId, SellerOutstandingKey, false))
-                return;
-
-            int outstandingDay = ModHelper.GetModDataInt(ModId, SellerOutstandingDayKey, -1);
-            // Older saves did not persist the seller's queued day. A seller state
-            // with no date, or one left behind for multiple days, is orphaned.
-            if (outstandingDay < 0 || day - outstandingDay >= 2)
-            {
-                ModHelper.SetModDataBool(ModId, SellerOutstandingKey, false);
-                ModHelper.SetModDataInt(ModId, SellerOutstandingDayKey, -1);
-                Debug.LogWarning("[DeepSpacePawn] Cleared stale Lv3 seller state (queued day=" + outstandingDay
-                    + ", current day=" + day + ").");
-            }
-        }
-
-        private static void ClearSellerOutstanding()
-        {
-            ModHelper.SetModDataBool(ModId, SellerOutstandingKey, false);
-            ModHelper.SetModDataInt(ModId, SellerOutstandingDayKey, -1);
         }
 
         private static SellerKind ChooseSellerKind()
@@ -739,18 +707,17 @@ namespace DeepSpacePawn
                 seller.clientFaction = "FACTION_UPPER_LEVEL";
             if (kind == SellerKind.Security || kind == SellerKind.Evidence)
             {
-                // Patrol officers have vanilla counter-inspection callbacks.
-                // This seller must look the part without triggering those checks.
+                // 同样沿用巡警的检查豁免，但上层卖家的阵营已在上方改为 FACTION_UPPER_LEVEL。
                 seller.isSentenceOfficer = true;
             }
 
             List<string> lines = ReadDialogue(GetSellerDialogueKey(kind), "case_seller.lv3_dialogue." + GetSellerDialogueKey(kind));
             seller.mainDialogue = BuildDialogueChain(seller.displayName, lines,
                 ModText.Get("lv3_seller_fallback_dialogue"), null);
+            // 对话结束动作捕获本次卖家对象，AddCaseToSeller 会核对它是否仍在柜台。
             Dialogue finalLine = GetLastDialogue(seller.mainDialogue);
             if (finalLine != null)
                 finalLine.SetEndAction(() => AddCaseToSeller(seller, kind));
-            seller.OnDismiss += ClearSellerOutstanding;
         }
 
         private static void AddCaseToSeller(StoreClient seller, SellerKind kind)
